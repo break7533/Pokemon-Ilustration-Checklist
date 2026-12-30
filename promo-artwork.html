@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Unique English Promo Artwork · ME Black Star Promos</title>
+<title>Black Star Promo Artwork · English Exclusives</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -23,7 +23,7 @@
         <circle cx="18" cy="18" r="3" fill="var(--color-surface-2)"/>
         <path d="M1 18C1 9.163 8.163 2 17 2M35 18C35 26.837 27.837 34 19 34" stroke="var(--color-primary)" stroke-width="2" stroke-linecap="round"/>
       </svg>
-      <h1 class="logo-text">Unique English<br><span>Promo Artwork</span></h1>
+      <h1 class="logo-text">Black Star<br><span>Promo Artwork</span></h1>
     </div>
     <div class="controls">
       <div class="search-wrap">
@@ -58,25 +58,33 @@
 </div>
 <main class="grid-wrap">
   <section class="promo-intro">
-    <h2>ME Black Star Promos (MEP)</h2>
-    <p>Only paintings used exclusively in MEP across CardCorpus’s English cards count. Non-English prints are ignored. Tap an artwork to mark it obtained — any MEP print or variant counts.</p>
+    <label for="promoSet">English promo set</label>
+    <select id="promoSet"></select>
+    <p>Artwork exclusive to English Black Star Promos counts once, in its earliest promo set. Any English promo print or variant counts. Box, deck and Play! Pokémon Prize Pack editions with the same artwork and full promo number are variants.</p>
+    <p role="status" id="promoStatus"></p>
+    <button id="promoRetry" hidden>Retry</button>
+    <div id="promoDetails" hidden>
     <p id="snapshot"></p>
-    <details id="shared"><summary></summary><div class="card-grid"></div></details>
-    <details id="singletons"><summary></summary>
-      <p>CardCorpus often omits a painting ID when no other card uses the art. These cards are not counted.</p>
+    <details id="reprints"><summary></summary>
+      <p>Mark these artworks in the earlier set shown on each card.</p>
+      <div class="card-grid"></div>
+    </details>
+    <details id="shared"><summary></summary>
+      <p>These artworks also appear on other English cards outside Black Star Promos and do not count.</p>
       <div class="card-grid"></div>
     </details>
     <details id="unresolved"><summary></summary>
       <p>Records that failed retrieval or validation are excluded from progress.</p>
       <div class="card-grid"></div>
     </details>
+    </div>
   </section>
   <div class="card-grid" id="cardGrid" role="list" aria-label="Exclusive artworks"></div>
   <footer>Checklist data adapted from <a href="https://www.cardcorpus.com/">CardCorpus</a>
     under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.
     Pokémon artwork and scans belong to their respective rights holders and are not covered by the data licence.</footer>
 </main>
-<script src="cards/me-black-star-promos.js"></script>
+<script src="cards/promo-index.js"></script>
 <script src="artwork.js"></script>
 <script src="app.js"></script>
 <script type="module" src="firebase.js"></script>

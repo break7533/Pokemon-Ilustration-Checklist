@@ -25,10 +25,13 @@ const TRACKERS = [
   },
   {
     id: "promo-artwork",
-    name: "Unique English Promo Artwork · MEP",
-    sampleImg: window.promoArtwork.sample,
-    totalCards: window.promoArtwork.groups.length,
-    countObtained: window.promoArtwork.count,
+    name: "Black Star Promo Artwork",
+    sampleImg: PROMO_INDEX.sample,
+    totalCards: PROMO_INDEX.sets.reduce((sum, set) => sum + set.ids.length, 0),
+    countObtained: state => {
+      const marks = migrateArtworkMarks(state, PROMO_INDEX.aliases);
+      return PROMO_INDEX.sets.reduce((sum, set) => sum + countPromoSet(set, marks), 0);
+    },
     localStorageKey: "promo-artwork_obtained",
     href: "promo-artwork.html"
   },

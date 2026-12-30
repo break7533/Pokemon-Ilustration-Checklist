@@ -97,7 +97,7 @@ async function loadFromCloud(pageId) {
     }
   } catch (e) {
     console.warn('Firestore read failed (ad blocker?), using local data.', e.message);
-    if (window.artistTrackers?.[pageId]) return undefined;
+    if (window.artistTrackers?.[pageId] || pageId === 'promo-artwork') return undefined;
   }
   return null;
 };
@@ -226,7 +226,8 @@ onAuthStateChanged(auth, async (user) => {
       // Merge: union of local + cloud so neither device loses data
       const merged = Object.assign({}, window.obtained || {}, cloudData);
       window.applyCloudState(merged);
-      if (window.artistTrackers?.[window.PAGE_ID] && JSON.stringify(window.obtained) !== JSON.stringify(cloudData)) {
+      if ((window.artistTrackers?.[window.PAGE_ID] || window.PAGE_ID === 'promo-artwork') &&
+          JSON.stringify(window.obtained) !== JSON.stringify(cloudData)) {
         await window.syncObtainedToCloud(window.PAGE_ID, window.obtained);
       }
     } else if (typeof window.syncObtainedToCloud === 'function') {

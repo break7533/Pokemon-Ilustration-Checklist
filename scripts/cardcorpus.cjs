@@ -98,7 +98,7 @@ async function readSnapshot(file, prefix) {
 async function writeSnapshot(file, prefix, data) {
   const temporary = `${file}.${process.pid}.tmp`;
   try {
-    await fs.writeFile(temporary, `${prefix}${JSON.stringify(data)};\n`);
+    await fs.writeFile(temporary, `${prefix}${JSON.stringify(data)}${prefix ? ';' : ''}\n`);
     await fs.rename(temporary, file);
   } finally {
     await fs.rm(temporary, { force: true });

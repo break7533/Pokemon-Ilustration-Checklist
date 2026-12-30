@@ -1,16 +1,23 @@
+function countPromoSet(set, state) {
+  return set.ids.filter(id => state[id] === true).length;
+}
+
+function migrateArtworkMarks(state, aliases) {
+  if (!aliases) return state;
+  const marks = Object.create(null);
+  for (const [id, checked] of Object.entries(state)) {
+    if (checked) marks[Object.hasOwn(aliases, id) ? aliases[id] : id] = true;
+  }
+  return marks;
+}
+
 function createArtworkTracker(data, etb = false) {
   const { pictures, fetchedAt, datasetVersion, artist, aliases } = data;
-  const groups = data.groups || data.exclusive;
+  const groups = data.groups || [...data.exclusive, ...data.singletons];
   const centerStamp = card => card.variants.some(v => v.stamp === 'pokemon_center_stamp');
   const number = card => card.number || card.id;
-  function migrate(state) {
-    if (!aliases) return state;
-    const marks = Object.create(null);
-    for (const [id, checked] of Object.entries(state)) {
-      if (checked) marks[Object.hasOwn(aliases, id) ? aliases[id] : id] = true;
-    }
-    return marks;
-  }
+  const printsFor = group => group.external?.length ? [...group.cards, ...group.external] : group.cards;
+  const migrate = state => migrateArtworkMarks(state, aliases);
   function count(state) {
     const marks = migrate(state);
     return groups.filter(group => marks[group.id] === true).length;
@@ -20,7 +27,7 @@ function createArtworkTracker(data, etb = false) {
 
   function select(groups, query, field, direction) {
     const q = query.toLowerCase().replace(/^#/, '');
-    const matches = groups.filter(group => group.cards.some(card =>
+    const matches = groups.filter(group => printsFor(group).some(card =>
       [card.name, card.id, number(card), card.setName, card.code].some(value => value?.toLowerCase().includes(q)) ||
       (etb && card.variants.some(v => v.name?.toLowerCase().includes(q)))
     ));
@@ -56,7 +63,10 @@ function createArtworkTracker(data, etb = false) {
     return img;
   }
 
-  const printCount = group => `${group.cards.length} print${group.cards.length === 1 ? '' : 's'}`;
+  const printCount = group => {
+    const count = printsFor(group).length;
+    return `${count} print${count === 1 ? '' : 's'}`;
+  };
   const variantCount = total => total ? `${total} variant${total === 1 ? '' : 's'}` : 'No variants listed';
 
   function variantRow(card, variant) {
@@ -82,7 +92,8 @@ function createArtworkTracker(data, etb = false) {
     dialog.setAttribute('aria-labelledby', 'print-title');
     const header = element('header');
     const heading = element('div');
-    const total = group.cards.reduce((sum, card) => sum + card.variants.length, 0);
+    const prints = printsFor(group);
+    const total = prints.reduce((sum, card) => sum + card.variants.length, 0);
     const title = element('h2', '', group.cards[0].name);
     title.id = 'print-title';
     heading.append(element('p', 'print-count', `${printCount(group)} · ${variantCount(total)}`), title);
@@ -92,18 +103,22 @@ function createArtworkTracker(data, etb = false) {
     close.addEventListener('click', () => dialog.close());
     header.append(heading, close);
     const body = element('div', 'print-list');
-    for (const [index, card] of group.cards.entries()) {
+    if (group.presumed) {
+      body.append(element('p', 'print-description', 'Presumed exclusive · CardCorpus has not linked this card to a painting yet. It counts toward progress unless a later update shows the artwork is shared.'));
+    }
+    for (const [index, card] of prints.entries()) {
       const section = element('section');
-      if (group.cards.length > 1) section.append(element('p', 'print-index', `Print ${index + 1} of ${group.cards.length}`));
+      const local = group.external?.length && index < group.cards.length ? ' · Selected set' : '';
+      if (prints.length > 1) section.append(element('p', 'print-index', `Print ${index + 1} of ${prints.length}${local}`));
       const name = card.name === title.textContent ? '' : `${card.name} · `;
-      section.append(element('h3', '', `${name}${card.setName || 'MEP'} #${number(card)}`),
+      section.append(element('h3', '', `${name}${card.setName || data.name} #${number(card)}`),
         element('p', 'print-meta', [card.released, variantCount(card.variants.length)].filter(Boolean).join(' · ')));
       if (card.description) section.append(element('p', 'print-description', card.description));
       if (!card.variants.length) section.append(variantRow(card));
       for (const variant of card.variants) section.append(variantRow(card, variant));
       body.append(section);
     }
-    if (!etb && group.id) body.append(element('p', 'print-meta print-id', `Painting: ${group.id}`));
+    if (!etb && group.id && !group.presumed) body.append(element('p', 'print-meta print-id', `Painting: ${group.id}`));
     dialog.append(header, body);
     dialog.addEventListener('click', event => {
       if (event.target !== dialog) return;
@@ -146,18 +161,24 @@ function createArtworkTracker(data, etb = false) {
       info.append(element('div', 'card-set', `${card.setName}${code}`),
         element('div', 'card-set', `#${number(card)} · ${card.released.slice(0, 4)}${extra}`));
     } else {
-      info.append(element('div', 'card-set', `MEP ${group.cards.map(c => `#${number(c)}`).join(', ')}`),
+      info.append(element('div', 'card-set', `${data.code} ${group.cards.map(c => `#${number(c)}`).join(', ')}`),
         element('div', 'card-set', card.credit || card.artists?.join(', ')));
     }
     if (card.substitute) info.append(element('p', '', `Substitute image: ${card.substitute}`));
-    if (group.external?.length) {
-      const refs = group.external.map(ref => `${ref.name || ref.set} #${ref.id}`);
+    if (group.trackedIn) {
+      info.append(element('p', '', `Counts under ${group.trackedIn}.`));
+    } else if (group.external?.length) {
+      const refs = group.external.map(ref => `${ref.setName} #${number(ref)}`);
       info.append(element('p', '', `Also used in English: ${refs.join(', ')}.`));
     }
     if (group.error) info.append(element('p', '', group.error));
     face.append(wrap, info);
     const trigger = element('button', 'print-trigger', printCount(group));
-    trigger.setAttribute('aria-label', `${card.name}: ${printCount(group)}, view details`);
+    if (group.presumed) {
+      trigger.classList.add('presumed');
+      trigger.title = 'Presumed exclusive';
+    }
+    trigger.setAttribute('aria-label', `${card.name}: ${printCount(group)}${group.presumed ? ', presumed exclusive' : ''}, view details`);
     trigger.setAttribute('aria-haspopup', 'dialog');
     trigger.addEventListener('click', () => showPrints(group, trigger));
     item.append(face, trigger);
@@ -174,13 +195,13 @@ function createArtworkTracker(data, etb = false) {
     }
     const prints = groups.reduce((sum, group) => sum + group.cards.length, 0);
     document.getElementById('snapshot').textContent =
-      `${groups.length} ${artist ? 'artworks' : 'exclusive artworks'} · ${prints} ${artist ? 'English prints' : 'promo cards'} · ${refreshed}`;
-    const labels = { singletons: 'Possible singletons without painting IDs' };
-    if (!artist) Object.assign(labels, { shared: 'Shared artwork', unresolved: 'Unresolved' });
+      `${groups.length} artworks · ${prints} ${artist ? 'English prints' : 'promo cards'} · ${refreshed}`;
+    const labels = artist ? { singletons: 'Possible singletons without painting IDs' } :
+      { reprints: 'Counted in earlier promo sets', shared: 'Shared artwork', unresolved: 'Unresolved' };
     for (const [key, label] of Object.entries(labels)) {
       const section = document.getElementById(key);
       const matches = select(data[key], query, field, direction);
-      section.hidden = !!artist && !data[key].length;
+      section.hidden = key === 'unresolved' ? !matches.length : (!!artist || key === 'reprints') && !data[key].length;
       section.querySelector('summary').textContent = `${label} (${matches.length})`;
       section.querySelector('.card-grid').replaceChildren(...matches.map(group => tile(group)));
     }
@@ -190,7 +211,6 @@ function createArtworkTracker(data, etb = false) {
 }
 
 if (typeof ETB_DATA !== 'undefined') window.etbTracker = createArtworkTracker(ETB_DATA, true);
-if (typeof PROMO_DATA !== 'undefined') window.promoArtwork = createArtworkTracker(PROMO_DATA);
 window.artistTrackers = {};
 for (const data of [
   typeof YUKA_DATA !== 'undefined' && YUKA_DATA,

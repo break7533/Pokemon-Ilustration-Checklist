@@ -7,8 +7,10 @@ const LS_UI = PAGE_ID + '_ui';
 let obtained = Object.create(null);
 window.obtained = obtained;
 let filterMode = 'all';
-const artwork = window.artistTrackers?.[PAGE_ID] || window.promoArtwork || window.etbTracker;
-let sortField = artwork.artist || artwork.etb ? 'name' : 'number';
+let artwork = window.artistTrackers?.[PAGE_ID] || window.etbTracker;
+const promoSelect = PAGE_ID === 'promo-artwork' && document.getElementById('promoSet');
+const migrateMarks = promoSelect ? state => migrateArtworkMarks(state, PROMO_INDEX.aliases) : artwork.migrate;
+let sortField = promoSelect ? 'number' : 'name';
 let sortDir = { name: 1, date: 1, number: 1 };
 let searchQuery = '';
 
@@ -18,8 +20,8 @@ try {
   const saved = current ?? (PAGE_ID === 'yuka-morii' ? localStorage.getItem('yukaMoriiObtained') : null);
   if (saved) {
     const marks = JSON.parse(saved);
-    Object.assign(obtained, artwork.migrate(marks));
-    if (artwork.artist && JSON.stringify(obtained) !== current) saveState();
+    Object.assign(obtained, migrateMarks(marks));
+    if ((promoSelect || artwork.artist) && JSON.stringify(obtained) !== current) saveState();
   }
 } catch (error) { console.warn('Could not load checklist progress.', error); }
 
@@ -71,7 +73,7 @@ function toggleObtained(cardId) {
 
 // Called by firebase.js after login to merge cloud state
 window.applyCloudState = function(cloudData) {
-  cloudData = artwork.migrate(cloudData);
+  cloudData = migrateMarks(cloudData);
   // Skip if data is identical
   if (JSON.stringify(obtained) === JSON.stringify(cloudData)) return;
 
@@ -101,8 +103,14 @@ function getFilteredSorted() {
 }
 
 function updateStats() {
-  const total = artwork.groups.length;
-  const obtainedCount = artwork.count(obtained);
+  if (promoSelect) {
+    PROMO_INDEX.sets.forEach((set, i) => {
+      promoSelect.options[i].textContent = `${set.name} · ${countPromoSet(set, obtained)}/${set.ids.length}`;
+    });
+  }
+  const selected = promoSelect && PROMO_INDEX.sets[promoSelect.selectedIndex];
+  const total = selected ? selected.ids.length : artwork.groups.length;
+  const obtainedCount = selected ? countPromoSet(selected, obtained) : artwork.count(obtained);
   const missing = total - obtainedCount;
   const pct = total > 0 ? Math.round((obtainedCount / total) * 100) : 0;
   document.getElementById('statTotal').textContent = total + ' total';
@@ -114,8 +122,9 @@ function updateStats() {
 
 function render() {
   const grid = document.getElementById('cardGrid');
-  const list = getFilteredSorted();
   updateStats();
+  if (!artwork) return;
+  const list = getFilteredSorted();
 
   grid.innerHTML = '';
   artwork.renderExcluded(searchQuery, sortField, sortDir[sortField]);
@@ -216,5 +225,57 @@ document.getElementById('searchInput').addEventListener('input', e => {
   });
 })();
 
+function initPromoSets() {
+  const status = document.getElementById('promoStatus');
+  const retry = document.getElementById('promoRetry');
+  const details = document.getElementById('promoDetails');
+  const key = PAGE_ID + '_set';
+  for (const set of PROMO_INDEX.sets) promoSelect.add(new Option(set.name, set.target));
+  try {
+    const saved = localStorage.getItem(key);
+    if (PROMO_INDEX.sets.some(set => set.target === saved)) promoSelect.value = saved;
+  } catch (error) { console.warn('Could not read promo set preference.', error); }
+
+  let pending;
+  async function loadSet() {
+    pending?.abort();
+    pending = new AbortController();
+    const { signal } = pending;
+    const set = PROMO_INDEX.sets[promoSelect.selectedIndex];
+    artwork = null;
+    document.getElementById('cardGrid').replaceChildren();
+    details.hidden = retry.hidden = true;
+    status.textContent = `Loading ${set.name}…`;
+    updateStats();
+    try {
+      const response = await fetch(`cards/${set.file}`, { signal });
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const data = await response.json();
+      if (signal.aborted) return;
+      const groups = [...data.exclusive, ...data.singletons];
+      if (data.target !== set.target || groups.length !== set.ids.length ||
+          groups.some((group, i) => group.id !== set.ids[i])) {
+        throw new Error('Promo catalogue does not match the index');
+      }
+      artwork = createArtworkTracker({ ...data, name: set.name, code: set.code, fetchedAt: set.fetchedAt });
+    } catch (error) {
+      if (signal.aborted) return;
+      console.error(`Could not load ${set.name}`, error);
+      status.textContent = `Could not load ${set.name}. Retry or reload the page for the latest catalogue.`;
+      retry.hidden = false;
+      return;
+    }
+    try { localStorage.setItem(key, set.target); }
+    catch (error) { console.warn('Could not save promo set preference.', error); }
+    status.textContent = '';
+    details.hidden = false;
+    render();
+  }
+  promoSelect.addEventListener('change', loadSet);
+  retry.addEventListener('click', loadSet);
+  loadSet();
+}
+
 syncUI();
-render();
+if (promoSelect) initPromoSets();
+else render();
