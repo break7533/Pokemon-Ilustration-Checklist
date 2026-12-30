@@ -192,6 +192,64 @@ button { cursor: pointer; background: none; border: none; font: inherit; color: 
   .sep { display: none; }
 }
 
+html:has(.promo) { scrollbar-gutter: stable; }
+html:has(.print-panel[open]) { overflow: hidden; }
+.promo .card-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+@media (max-width: 1099px) { .promo .card-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (max-width: 839px) { .promo .card-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 599px) { .promo .card-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.promo-intro, .promo footer { font-size: var(--text-sm); line-height: 1.5; }
+.promo-intro { margin-bottom: var(--space-4); }
+.promo-intro h1, .promo-intro h2 { font-size: var(--text-lg); }
+.promo #snapshot, .promo footer { color: var(--color-text-muted); margin: var(--space-3) 0; }
+.promo a, .promo summary { color: var(--color-accent); }
+.promo summary { cursor: pointer; font-weight: 700; padding: var(--space-1) 0; }
+.promo details .card-grid { margin: var(--space-3) 0; }
+.promo-item {
+  display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; font-size: var(--text-xs);
+  background: var(--color-surface-2); border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg); box-shadow: var(--shadow-sm);
+}
+.promo-item:has(.obtained) { border-color: var(--color-obtained); }
+.promo-item .card-item { display: block; width: 100%; text-align: left; border: none; box-shadow: none; }
+.promo-item .card-item:hover { transform: none; }
+.promo-item div.card-item { cursor: default; }
+.promo-item .card-name, .promo-item .card-set { white-space: normal; }
+.print-trigger, .print-close {
+  border: 1px solid var(--color-border); border-radius: var(--radius-full);
+  background: var(--color-surface-2); min-height: 44px; font-weight: 800;
+}
+.print-trigger { align-self: flex-start; margin: auto .65rem .65rem; padding: .55rem .85rem; color: var(--color-accent); }
+.print-trigger:hover, .print-close:hover { background: var(--color-surface-offset); }
+.print-panel {
+  margin: 0 0 0 auto; width: min(480px, 100%); max-width: 100%; height: 100dvh; max-height: 100dvh;
+  border: 0; overflow: hidden; overflow-wrap: anywhere; box-shadow: var(--shadow-hover);
+  color: var(--color-text); background: var(--color-surface);
+}
+.print-panel[open] { display: flex; flex-direction: column; }
+.print-panel::backdrop { background: rgb(0 0 0 / .42); }
+.print-panel header {
+  display: flex; justify-content: space-between; align-items: center; gap: 1rem;
+  padding: 1rem; border-bottom: 1px solid var(--color-divider);
+}
+.print-close { width: 44px; flex-shrink: 0; font-size: 1.5rem; }
+.print-count { color: var(--color-primary); font-size: var(--text-xs); font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+.print-list { padding: 1rem; overflow-y: auto; overscroll-behavior: contain; }
+.print-list h3 { font-size: var(--text-base); }
+.print-list section + section, .print-id { margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--color-divider); }
+.print-index { color: var(--color-accent); font-size: var(--text-xs); font-weight: 800; margin-bottom: .2rem; }
+.print-meta { font-size: var(--text-sm); color: var(--color-text-muted); }
+.print-description { font-size: var(--text-sm); margin-top: .5rem; }
+.print-variant { display: grid; grid-template-columns: 82px minmax(0, 1fr); align-items: center; gap: 1rem; margin-top: .65rem; }
+.print-variant > img, .print-variant > .promo-placeholder {
+  width: 100%; height: 115px; object-fit: contain; border-radius: var(--radius-sm);
+  background: var(--color-surface-offset); text-align: center; font-size: var(--text-xs);
+}
+@media (max-width: 699px) {
+  .print-panel { margin: auto 0 0; height: 85dvh; border-radius: 1rem 1rem 0 0; padding-bottom: env(safe-area-inset-bottom); }
+}
+.promo-placeholder { display: grid; place-items: center; height: 100%; color: var(--color-text-muted); }
+
 /* AUTH BUTTON */
 .auth-btn {
   width: 34px; height: 34px; display: flex; align-items: center; justify-content: center;

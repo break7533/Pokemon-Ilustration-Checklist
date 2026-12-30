@@ -38,3 +38,6 @@ const CARDS = [
   { id: "sm-black-star-promos-shining-ho-oh-sm70", page_order: 36, name: "Shining Ho-Oh", set: "Shining Legends", set_code: "SM", number: "70", release_date: "2017", release_year: "2017", img: "https://enhanced-cardmarket.mave.me/images/etb/shining-ho-oh-sm70.jpg" },
   { id: "xy-black-star-promos-shaymin-ex-xyprxy148", page_order: 37, name: "Shaymin-EX", set: "Generations", set_code: "XY", number: "148", release_date: "2016", release_year: "2016", img: "https://enhanced-cardmarket.mave.me/images/etb/shaymin-ex-xyprxy148.jpg" }
 ];
+
+// The importer retains these checklist IDs so existing collection marks still work.
+if (typeof module !== 'undefined') module.exports = CARDS;

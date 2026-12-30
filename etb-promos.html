@@ -9,7 +9,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles.css">
 </head>
-<body>
+<body class="promo">
 
 <header class="header">
   <div class="header-inner">
@@ -30,7 +30,7 @@
     <div class="controls">
       <div class="search-wrap">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
-        <input type="search" class="search-input" id="searchInput" placeholder="Search Pokémon or set…" aria-label="Search">
+        <input type="search" class="search-input" id="searchInput" placeholder="Name, set or number…" aria-label="Search by name, set or number">
       </div>
 
       <div class="control-row">
@@ -73,10 +73,19 @@
 </div>
 
 <main class="grid-wrap">
+  <section class="promo-intro">
+    <h1>Elite Trainer Box promos</h1>
+    <p>One check per English promo card. A Pokémon Center stamp or another variant counts towards the same card. Tap the print count to compare pictures and see the distribution listed by CardCorpus.</p>
+    <p id="snapshot"></p>
+  </section>
   <div class="card-grid" id="cardGrid" role="list" aria-label="ETB promo cards"></div>
+  <footer>Checklist data adapted from <a href="https://www.cardcorpus.com/">CardCorpus</a>
+    under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.
+    Pokémon artwork and scans belong to their respective rights holders and are not covered by the data licence.</footer>
 </main>
 
-<script src="cards/etb-promos.js"></script>
+<script src="cards/etb-catalog.js"></script>
+<script src="artwork.js"></script>
 <script src="app.js"></script>
 <script type="module" src="firebase.js"></script>
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js');</script>

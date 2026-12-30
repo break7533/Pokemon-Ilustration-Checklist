@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Unique English Promo Artwork · ME Black Star Promos</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body class="promo">
+<header class="header">
+  <div class="header-inner">
+    <a href="index.html" class="back-link" aria-label="Back to trackers">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m15 18-6-6 6-6"/></svg>
+    </a>
+    <div class="logo">
+      <svg class="logo-icon" viewBox="0 0 36 36" fill="none" aria-hidden="true">
+        <circle cx="18" cy="18" r="17" stroke="currentColor" stroke-width="2"/>
+        <path d="M1 18h34" stroke="currentColor" stroke-width="2"/>
+        <circle cx="18" cy="18" r="5" fill="currentColor"/>
+        <circle cx="18" cy="18" r="3" fill="var(--color-surface-2)"/>
+        <path d="M1 18C1 9.163 8.163 2 17 2M35 18C35 26.837 27.837 34 19 34" stroke="var(--color-primary)" stroke-width="2" stroke-linecap="round"/>
+      </svg>
+      <h1 class="logo-text">Unique English<br><span>Promo Artwork</span></h1>
+    </div>
+    <div class="controls">
+      <div class="search-wrap">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+        <input type="search" class="search-input" id="searchInput" placeholder="Name or number…" aria-label="Search by name or number">
+      </div>
+      <div class="control-row">
+        <span class="ctrl-label">Show</span>
+        <button class="filter-btn active" data-filter="all">All</button>
+        <button class="filter-btn" data-filter="missing">Missing</button>
+        <button class="filter-btn" data-filter="obtained">Obtained</button>
+      </div>
+      <div class="sep" aria-hidden="true"></div>
+      <div class="control-row">
+        <span class="ctrl-label">Sort</span>
+        <button class="sort-btn active" data-sort="number">Number <span class="arrow"></span></button>
+        <button class="sort-btn" data-sort="name">Name <span class="arrow"></span></button>
+      </div>
+      <button id="authBtn" class="auth-btn" aria-label="Sign in with Google">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+      </button>
+      <button class="theme-toggle" data-theme-toggle aria-label="Toggle theme"></button>
+    </div>
+  </div>
+</header>
+<div class="stats-bar" aria-live="polite">
+  <div class="stat-pill"><span class="stat-dot total"></span><span id="statTotal"></span></div>
+  <div class="stat-pill"><span class="stat-dot obtained"></span><span id="statObtained"></span></div>
+  <div class="stat-pill"><span class="stat-dot missing"></span><span id="statMissing"></span></div>
+  <div class="progress-bar-wrap"><div class="progress-bar" id="progressBar"></div></div>
+  <span class="progress-text" id="progressText"></span>
+</div>
+<main class="grid-wrap">
+  <section class="promo-intro">
+    <h2>ME Black Star Promos (MEP)</h2>
+    <p>Only paintings used exclusively in MEP across CardCorpus’s English cards count. Non-English prints are ignored. Tap an artwork to mark it obtained — any MEP print or variant counts.</p>
+    <p id="snapshot"></p>
+    <details id="shared"><summary></summary><div class="card-grid"></div></details>
+    <details id="singletons"><summary></summary>
+      <p>CardCorpus often omits a painting ID when no other card uses the art. These cards are not counted.</p>
+      <div class="card-grid"></div>
+    </details>
+    <details id="unresolved"><summary></summary>
+      <p>Records that failed retrieval or validation are excluded from progress.</p>
+      <div class="card-grid"></div>
+    </details>
+  </section>
+  <div class="card-grid" id="cardGrid" role="list" aria-label="Exclusive artworks"></div>
+  <footer>Checklist data adapted from <a href="https://www.cardcorpus.com/">CardCorpus</a>
+    under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.
+    Pokémon artwork and scans belong to their respective rights holders and are not covered by the data licence.</footer>
+</main>
+<script src="cards/me-black-star-promos.js"></script>
+<script src="artwork.js"></script>
+<script src="app.js"></script>
+<script type="module" src="firebase.js"></script>
+<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js');</script>
+</body>
+</html>

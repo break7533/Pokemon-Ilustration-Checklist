@@ -16,8 +16,12 @@ function renderHome() {
           obtainedCount = Object.keys(obtained).filter(id => cardIds.has(id)).length;
         }
       } else {
-        const saved = localStorage.getItem(tracker.localStorageKey);
-        if (saved) obtainedCount = Object.keys(JSON.parse(saved)).length;
+        const saved = localStorage.getItem(tracker.localStorageKey) ??
+          (tracker.id === 'yuka-morii' ? localStorage.getItem('yukaMoriiObtained') : null);
+        if (saved) {
+          const state = JSON.parse(saved);
+          obtainedCount = tracker.countObtained ? tracker.countObtained(state) : Object.keys(state).length;
+        }
       }
     } catch(e) {}
 
@@ -31,7 +35,7 @@ function renderHome() {
     a.href = tracker.href;
     a.innerHTML = `
       <div class="illustrator-img-wrap">
-        <img src="${tracker.sampleImg}" alt="${tracker.name}" loading="lazy" width="160" height="224" decoding="async">
+        <img alt="${tracker.name}" loading="lazy" width="160" height="224" decoding="async">
       </div>
       <div class="illustrator-info">
         <div class="illustrator-name">${tracker.name}</div>
@@ -42,8 +46,18 @@ function renderHome() {
           <span class="illustrator-progress-text">${progressLabel}</span>
         </div>
       </div>`;
+    const image = a.querySelector('img');
+    image.onerror = () => image.replaceWith('Image unavailable');
+    if (tracker.sampleImg) image.src = tracker.sampleImg;
+    else image.replaceWith('Image unavailable');
     grid.appendChild(a);
   });
 }
 
 renderHome();
+window.addEventListener('pageshow', event => {
+  if (event.persisted) {
+    document.getElementById('illustratorGrid').replaceChildren();
+    renderHome();
+  }
+});

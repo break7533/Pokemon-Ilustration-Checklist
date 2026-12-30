@@ -97,6 +97,7 @@ async function loadFromCloud(pageId) {
     }
   } catch (e) {
     console.warn('Firestore read failed (ad blocker?), using local data.', e.message);
+    if (window.artistTrackers?.[pageId]) return undefined;
   }
   return null;
 };
@@ -208,6 +209,7 @@ onAuthStateChanged(auth, async (user) => {
 
     const stateRevision = window.stateRevision || 0;
     const cloudData = await loadFromCloud(window.PAGE_ID);
+    if (cloudData === undefined) return;
     if ((window.stateRevision || 0) !== stateRevision) {
       if (typeof window.syncObtainedToCloud === 'function') {
         window.syncObtainedToCloud(window.PAGE_ID, window.obtained || {});
@@ -224,6 +226,9 @@ onAuthStateChanged(auth, async (user) => {
       // Merge: union of local + cloud so neither device loses data
       const merged = Object.assign({}, window.obtained || {}, cloudData);
       window.applyCloudState(merged);
+      if (window.artistTrackers?.[window.PAGE_ID] && JSON.stringify(window.obtained) !== JSON.stringify(cloudData)) {
+        await window.syncObtainedToCloud(window.PAGE_ID, window.obtained);
+      }
     } else if (typeof window.syncObtainedToCloud === 'function') {
       // No cloud data yet — push local state up
       window.syncObtainedToCloud(window.PAGE_ID, window.obtained || {});

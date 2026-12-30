@@ -4,24 +4,24 @@ window.PAGE_ID = PAGE_ID;
 const LS_OBTAINED = PAGE_ID + '_obtained';
 const LS_UI = PAGE_ID + '_ui';
 
-let obtained = {};
+let obtained = Object.create(null);
 window.obtained = obtained;
 let filterMode = 'all';
-let sortField = 'name';
-let sortDir = { name: 1, date: 1 };
+const artwork = window.artistTrackers?.[PAGE_ID] || window.promoArtwork || window.etbTracker;
+let sortField = artwork.artist || artwork.etb ? 'name' : 'number';
+let sortDir = { name: 1, date: 1, number: 1 };
 let searchQuery = '';
 
 // Load obtained state (with migration from old keys)
 try {
-  const saved = localStorage.getItem(LS_OBTAINED);
+  const current = localStorage.getItem(LS_OBTAINED);
+  const saved = current ?? (PAGE_ID === 'yuka-morii' ? localStorage.getItem('yukaMoriiObtained') : null);
   if (saved) {
-    Object.assign(obtained, JSON.parse(saved));
-  } else if (PAGE_ID === 'yuka-morii') {
-    // Migrate from old key format
-    const legacy = localStorage.getItem('yukaMoriiObtained');
-    if (legacy) { Object.assign(obtained, JSON.parse(legacy)); localStorage.setItem(LS_OBTAINED, legacy); }
+    const marks = JSON.parse(saved);
+    Object.assign(obtained, artwork.migrate(marks));
+    if (artwork.artist && JSON.stringify(obtained) !== current) saveState();
   }
-} catch(e) {}
+} catch (error) { console.warn('Could not load checklist progress.', error); }
 
 // Load UI state (filter, sort)
 try {
@@ -35,11 +35,21 @@ try {
 } catch(e) {}
 
 function saveState() {
-  try { localStorage.setItem(LS_OBTAINED, JSON.stringify(obtained)); } catch(e) {}
+  try { localStorage.setItem(LS_OBTAINED, JSON.stringify(obtained)); }
+  catch (error) { console.warn('Could not save checklist progress locally.', error); }
 }
 
 function saveUIState() {
   try { localStorage.setItem(LS_UI, JSON.stringify({ filterMode, sortField, sortDir })); } catch(e) {}
+}
+
+function updateTile(cardId) {
+  const el = document.querySelector(`[data-id="${CSS.escape(cardId)}"]`);
+  if (!el) return;
+  const isObtained = !!obtained[cardId];
+  el.classList.toggle('obtained', isObtained);
+  el.title = isObtained ? '\u2713 Obtained \u2013 click to unmark' : 'Click to mark as obtained';
+  el.setAttribute('aria-pressed', isObtained);
 }
 
 function toggleObtained(cardId) {
@@ -48,12 +58,7 @@ function toggleObtained(cardId) {
   saveState();
 
   if (filterMode === 'all') {
-    const el = document.querySelector(`[data-id="${cardId}"]`);
-    if (el) {
-      const isObtained = !!obtained[cardId];
-      el.classList.toggle('obtained', isObtained);
-      el.title = isObtained ? '\u2713 Obtained \u2013 click to unmark' : 'Click to mark as obtained';
-    }
+    updateTile(cardId);
     updateStats();
   } else {
     render();
@@ -66,6 +71,7 @@ function toggleObtained(cardId) {
 
 // Called by firebase.js after login to merge cloud state
 window.applyCloudState = function(cloudData) {
+  cloudData = artwork.migrate(cloudData);
   // Skip if data is identical
   if (JSON.stringify(obtained) === JSON.stringify(cloudData)) return;
 
@@ -81,54 +87,22 @@ window.applyCloudState = function(cloudData) {
   if (filterMode !== 'all') { render(); return; }
 
   // Targeted DOM updates
-  added.concat(removed).forEach(cardId => {
-    const el = document.querySelector(`[data-id="${cardId}"]`);
-    if (el) {
-      const isObtained = !!obtained[cardId];
-      el.classList.toggle('obtained', isObtained);
-      el.title = isObtained ? '\u2713 Obtained \u2013 click to unmark' : 'Click to mark as obtained';
-    }
-  });
+  added.concat(removed).forEach(updateTile);
   updateStats();
 };
 
 function getFilteredSorted() {
-  let list = CARDS.slice();
-
-  if (searchQuery) {
-    const q = searchQuery.toLowerCase();
-    list = list.filter(c =>
-      c.name.toLowerCase().includes(q) ||
-      c.set.toLowerCase().includes(q) ||
-      c.set_code.toLowerCase().includes(q)
-    );
-  }
+  let list = artwork.select(artwork.groups, searchQuery, sortField, sortDir[sortField]);
 
   if (filterMode === 'obtained') list = list.filter(c => obtained[c.id]);
   else if (filterMode === 'missing') list = list.filter(c => !obtained[c.id]);
-
-  const dir = sortDir[sortField];
-  list.sort((a, b) => {
-    if (sortField === 'name') {
-      const cmp = a.name.localeCompare(b.name);
-      if (cmp !== 0) return cmp * dir;
-      return a.release_date.localeCompare(b.release_date);
-    } else {
-      const cmp = a.release_date.localeCompare(b.release_date);
-      if (cmp !== 0) return cmp * dir;
-      if (PAGE_ID === 'etb-promos' && Number.isInteger(a.page_order) && Number.isInteger(b.page_order)) {
-        return (a.page_order - b.page_order) * -dir;
-      }
-      return a.name.localeCompare(b.name);
-    }
-  });
 
   return list;
 }
 
 function updateStats() {
-  const total = CARDS.length;
-  const obtainedCount = Object.keys(obtained).length;
+  const total = artwork.groups.length;
+  const obtainedCount = artwork.count(obtained);
   const missing = total - obtainedCount;
   const pct = total > 0 ? Math.round((obtainedCount / total) * 100) : 0;
   document.getElementById('statTotal').textContent = total + ' total';
@@ -138,50 +112,28 @@ function updateStats() {
   document.getElementById('progressText').textContent = pct + '%';
 }
 
-function makeCardEl(card) {
-  const isObtained = !!obtained[card.id];
-  const setLabel = card.set_code ? card.set + ' (' + card.set_code + ')' : card.set;
-  const div = document.createElement('div');
-  div.className = 'card-item' + (isObtained ? ' obtained' : '');
-  div.dataset.id = card.id;
-  div.setAttribute('role', 'listitem');
-  div.setAttribute('tabindex', '0');
-  div.setAttribute('title', (isObtained ? '\u2713 Obtained \u2013 click to unmark' : 'Click to mark as obtained'));
-  div.innerHTML = `
-    <div class="card-img-wrap">
-      <img src="${card.img}" alt="${card.name} \u2014 ${card.set}" loading="lazy" width="160" height="224" decoding="async">
-      <div class="obtained-badge" aria-hidden="true">
-        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5"><polyline points="20 6 9 17 4 12"/></svg>
-      </div>
-    </div>
-    <div class="card-info">
-      <div class="card-name">${card.name}</div>
-      <div class="card-set">${setLabel}</div>
-      <div class="card-meta"><span>#${card.number}</span><span>${card.release_year}</span></div>
-    </div>`;
-  div.addEventListener('click', () => toggleObtained(div.dataset.id));
-  div.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleObtained(div.dataset.id); }});
-  return div;
-}
-
 function render() {
   const grid = document.getElementById('cardGrid');
   const list = getFilteredSorted();
   updateStats();
 
   grid.innerHTML = '';
+  artwork.renderExcluded(searchQuery, sortField, sortDir[sortField]);
 
   if (list.length === 0) {
     grid.innerHTML = `<div class="empty-state">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
-      <h3>No cards found</h3><p style="color:var(--color-text-muted);font-size:var(--text-sm)">Try a different search or filter.</p></div>`;
+      <h3>${artwork.etb ? 'No cards found' : artwork.artist ? 'No matching artwork' : 'No matching exclusive artwork'}</h3><p style="color:var(--color-text-muted);font-size:var(--text-sm)">Try a different search or filter.</p></div>`;
     return;
   }
 
+  function appendCard(card) {
+    grid.appendChild(artwork.tile(card, !!obtained[card.id], toggleObtained));
+  }
   if (sortField === 'date') {
     const groups = {};
     list.forEach(c => {
-      const y = c.release_year;
+      const y = c.cards[0].released.slice(0, 4);
       if (!groups[y]) groups[y] = [];
       groups[y].push(c);
     });
@@ -189,12 +141,12 @@ function render() {
     years.forEach(year => {
       const header = document.createElement('div');
       header.className = 'year-header';
-      header.innerHTML = `<h2>${year}</h2><div class="year-header-line"></div><span class="year-count">${groups[year].length} card${groups[year].length !== 1 ? 's' : ''}</span>`;
+      header.innerHTML = `<h2>${year}</h2><div class="year-header-line"></div><span class="year-count">${groups[year].length} ${artwork.etb ? 'card' : 'artwork'}${groups[year].length !== 1 ? 's' : ''}</span>`;
       grid.appendChild(header);
-      groups[year].forEach(card => grid.appendChild(makeCardEl(card)));
+      groups[year].forEach(appendCard);
     });
   } else {
-    list.forEach(card => grid.appendChild(makeCardEl(card)));
+    list.forEach(appendCard);
   }
 }
 
@@ -207,10 +159,8 @@ function syncUI() {
   // Sort buttons
   document.querySelectorAll('.sort-btn').forEach(b => {
     b.classList.toggle('active', b.dataset.sort === sortField);
+    b.querySelector('.arrow').textContent = sortDir[b.dataset.sort] === 1 ? '\u2191' : '\u2193';
   });
-  // Arrows
-  document.getElementById('arrow-name').textContent = sortDir.name === 1 ? '\u2191' : '\u2193';
-  document.getElementById('arrow-date').textContent = sortDir.date === 1 ? '\u2191' : '\u2193';
 }
 
 // Filter buttons
@@ -233,10 +183,7 @@ document.querySelectorAll('.sort-btn').forEach(btn => {
     } else {
       sortField = field;
     }
-    document.querySelectorAll('.sort-btn').forEach(b => b.classList.remove('active'));
-    btn.classList.add('active');
-    document.getElementById('arrow-name').textContent = sortDir.name === 1 ? '\u2191' : '\u2193';
-    document.getElementById('arrow-date').textContent = sortDir.date === 1 ? '\u2191' : '\u2193';
+    syncUI();
     saveUIState();
     render();
   });

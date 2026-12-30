@@ -3,13 +3,13 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Tomokazu Komiya Card Checklist</title>
+<title>Tomokazu Komiya Artwork Checklist</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles.css">
 </head>
-<body>
+<body class="promo">
 
 <header class="header">
   <div class="header-inner">
@@ -30,7 +30,7 @@
     <div class="controls">
       <div class="search-wrap">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-        <input type="search" class="search-input" id="searchInput" placeholder="Search Pokémon or set…" aria-label="Search">
+        <input type="search" class="search-input" id="searchInput" placeholder="Name, set or number…" aria-label="Search by name, set or number">
       </div>
 
       <div class="control-row">
@@ -73,10 +73,23 @@
 </div>
 
 <main class="grid-wrap">
-  <div class="card-grid" id="cardGrid" role="list" aria-label="Tomokazu Komiya cards"></div>
+  <section class="promo-intro">
+    <h1>Tomokazu Komiya artwork</h1>
+    <p>Each illustration counts once. Any English print or variant completes the artwork, including reprints in other sets. Year shows the earliest English print.</p>
+    <p id="snapshot"></p>
+    <details id="singletons" hidden><summary></summary>
+      <p>Cards without a CardCorpus painting ID are listed separately and do not count towards completion.</p>
+      <div class="card-grid"></div>
+    </details>
+  </section>
+  <div class="card-grid" id="cardGrid" role="list" aria-label="Tomokazu Komiya artworks"></div>
+  <footer>Checklist data adapted from <a href="https://www.cardcorpus.com/">CardCorpus</a>
+    under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.
+    Pokémon artwork and scans belong to their respective rights holders and are not covered by the data licence.</footer>
 </main>
 
-<script src="cards/tomokazu-komiya.js"></script>
+<script src="cards/tomokazu-komiya-artwork.js"></script>
+<script src="artwork.js"></script>
 <script src="app.js"></script>
 <script type="module" src="firebase.js"></script>
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js');</script>

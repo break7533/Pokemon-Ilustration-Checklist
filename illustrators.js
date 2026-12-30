@@ -1,35 +1,36 @@
+const artistNames = {
+  "yuka-morii": "Yuka Morii",
+  "asako-ito": "Asako Ito",
+  "tomokazu-komiya": "Tomokazu Komiya"
+};
+
 const TRACKERS = [
-  {
-    id: "yuka-morii",
-    name: "Yuka Morii",
-    sampleImg: "https://pkmncards.com/wp-content/uploads/en_US-SM12-017-rowlet.jpg",
-    totalCards: 214,
-    localStorageKey: "yuka-morii_obtained",
-    href: "yuka-morii.html"
-  },
-  {
-    id: "asako-ito",
-    name: "Asako Ito",
-    sampleImg: "https://pkmncards.com/wp-content/uploads/en_US-SM12-146-azurill.jpg",
-    totalCards: 35,
-    localStorageKey: "asako-ito_obtained",
-    href: "asako-ito.html"
-  },
-  {
-    id: "tomokazu-komiya",
-    name: "Tomokazu Komiya",
-    sampleImg: "https://pkmncards.com/wp-content/uploads/sv3-5_en_094_std.jpg",
-    totalCards: 253,
-    localStorageKey: "tomokazu-komiya_obtained",
-    href: "tomokazu-komiya.html"
-  },
+  ...Object.values(window.artistTrackers).map(tracker => ({
+    id: tracker.artist,
+    name: artistNames[tracker.artist],
+    sampleImg: tracker.sample,
+    totalCards: tracker.groups.length,
+    countObtained: tracker.count,
+    localStorageKey: `${tracker.artist}_obtained`,
+    href: `${tracker.artist}.html`
+  })),
   {
     id: "etb-promos",
     name: "ETB Promos",
-    sampleImg: "https://enhanced-cardmarket.mave.me/images/etb/nidorina-v1-mep101.jpg",
-    totalCards: 38,
+    sampleImg: window.etbTracker.sample,
+    totalCards: window.etbTracker.groups.length,
+    countObtained: window.etbTracker.count,
     localStorageKey: "etb-promos_obtained",
     href: "etb-promos.html"
+  },
+  {
+    id: "promo-artwork",
+    name: "Unique English Promo Artwork · MEP",
+    sampleImg: window.promoArtwork.sample,
+    totalCards: window.promoArtwork.groups.length,
+    countObtained: window.promoArtwork.count,
+    localStorageKey: "promo-artwork_obtained",
+    href: "promo-artwork.html"
   },
   {
     id: "collectr-missing",
